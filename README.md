@@ -2,7 +2,7 @@
 
 A Flutter plugin to simplify handling push notification logic.
 
-## Features
+## 📦 Features
 
 * Request push notification permissions
 * Retrieve FCM device token
@@ -70,6 +70,6 @@ To include an image in the push notification:
 Refer to this guide for iOS setup:
 [Image in iOS Push Notification using Notification Service Extension](https://maritafler.medium.com/image-in-ios-push-for-react-native-app-with-notification-service-extension-317aade22e45)
 
-## Example
+## 🧪 Example
 
 Check out the included example app for integration reference.
