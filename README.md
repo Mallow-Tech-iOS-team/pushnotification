@@ -18,7 +18,8 @@ Add this to your app’s `pubspec.yaml`:
 ```yaml
 dependencies:
   pushnotification:
-    path: ../
+    git:
+      url: https://github.com/Mallow-Tech-iOS-team/pushnotification
 ```
 
 ## 🛠️ Usage
