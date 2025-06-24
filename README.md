@@ -21,7 +21,7 @@ dependencies:
     path: ../
 ```
 
-## Usage
+## 🛠️ Usage
 
 ### Request Notification Permission
 
