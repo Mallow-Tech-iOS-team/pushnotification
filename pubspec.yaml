@@ -1,5 +1,5 @@
 name: pushnotification
-description: A new Flutter project.
+description: A Flutter plugin to simplify handling push notification logic.
 version: 0.0.1
 homepage:
 
