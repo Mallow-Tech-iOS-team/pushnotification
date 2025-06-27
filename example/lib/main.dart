@@ -1,5 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:pushnotification/pushnotification.dart';
 import 'package:pushnotification/pushnotification_manager.dart';
 
@@ -41,6 +43,7 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   bool? isGranted;
   String? deviceToken;
+  String? fcmToken;
 
   @override
   void initState() {
@@ -70,7 +73,49 @@ class _MyHomePageState extends State<MyHomePage> {
                 onPressed: getDeviceToken,
                 child: Text('Get Device Token'),
               ),
-              SelectableText('Device Token: ${deviceToken ?? ''}'),
+              InkWell(
+                onTap: () {
+                  FirebaseMessaging.instance.getToken().then((token) {
+                    print('🔥 fcmToken: $token');
+                  });
+                  Clipboard.setData(ClipboardData(text: deviceToken ?? ''));
+                  show('Copied to clipboard');
+                },
+                child: RichText(
+                  text: TextSpan(
+                    text: 'Device Token: ',
+                    style: TextStyle(color: Colors.black),
+                    children: [
+                      TextSpan(
+                        text: deviceToken ?? '',
+                        style: TextStyle(color: Colors.blue),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: getFCMToken,
+                child: Text('Get FCM Token'),
+              ),
+              InkWell(
+                onTap: () async {
+                  Clipboard.setData(ClipboardData(text: fcmToken ?? ''));
+                  show('Copied to clipboard');
+                },
+                child: RichText(
+                  text: TextSpan(
+                    text: 'FCM Token: ',
+                    style: TextStyle(color: Colors.black),
+                    children: [
+                      TextSpan(
+                        text: fcmToken ?? '',
+                        style: TextStyle(color: Colors.blue),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -103,6 +148,15 @@ class _MyHomePageState extends State<MyHomePage> {
   Future<void> getDeviceToken() async {
     try {
       deviceToken = await Pushnotification.getDeviceToken();
+      setState(() {});
+    } catch (error) {
+      show(error.toString());
+    }
+  }
+
+  Future<void> getFCMToken() async {
+    try {
+      fcmToken = await FirebaseMessaging.instance.getToken();
       setState(() {});
     } catch (error) {
       show(error.toString());
