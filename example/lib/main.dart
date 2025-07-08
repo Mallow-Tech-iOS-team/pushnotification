@@ -75,9 +75,6 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               InkWell(
                 onTap: () {
-                  FirebaseMessaging.instance.getToken().then((token) {
-                    print('🔥 fcmToken: $token');
-                  });
                   Clipboard.setData(ClipboardData(text: deviceToken ?? ''));
                   show('Copied to clipboard');
                 },

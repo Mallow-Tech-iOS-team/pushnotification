@@ -60,29 +60,23 @@ class RemoteMessage {
   /// Constructs a [RemoteMessage] from a raw Map.
   factory RemoteMessage.fromMap(Map<String, dynamic> map) {
     return RemoteMessage(
-      senderId: map['senderId'],
-      category: map['category'],
-      collapseKey: map['collapseKey'],
-      contentAvailable: map['contentAvailable'] ?? false,
-      data: map['data'] == null
-          ? <String, dynamic>{}
-          : Map<String, dynamic>.from(map['data']),
-      from: map['from'],
-      // Note: using toString on messageId as it can be an int or string when being sent from native.
+      senderId: map['senderId'] as String?,
+      category: map['category'] as String?,
+      collapseKey: map['collapseKey'] as String?,
+      contentAvailable: map['contentAvailable'] == true,
+      data: _safeMap(map['data']),
+      from: map['from'] as String?,
       messageId: map['messageId']?.toString(),
-      messageType: map['messageType'],
-      mutableContent: map['mutableContent'] ?? false,
-      notification: map['notification'] == null
-          ? null
-          : RemoteNotification.fromMap(
-              Map<String, dynamic>.from(map['notification'])),
-      // Note: using toString on sentTime as it can be an int or string when being sent from native.
-      sentTime: map['sentTime'] == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(
-              int.parse(map['sentTime'].toString())),
-      threadId: map['threadId'],
-      ttl: map['ttl'],
+      messageType: map['messageType'] as String?,
+      mutableContent: map['mutableContent'] == true,
+      notification: map['notification'] != null
+          ? RemoteNotification.fromMap(_safeMap(map['notification']))
+          : null,
+      sentTime: _parseSentTime(map['sentTime']),
+      threadId: map['threadId'] as String?,
+      ttl: map['ttl'] is int
+          ? map['ttl'] as int
+          : int.tryParse(map['ttl']?.toString() ?? ''),
     );
   }
 
@@ -148,61 +142,61 @@ class RemoteNotification {
   /// Constructs a [RemoteNotification] from a raw Map.
   factory RemoteNotification.fromMap(Map<String, dynamic> map) {
     AndroidNotification? android;
-    AppleNotification? apple;
-    WebNotification? web;
-
-    if (map['android'] != null) {
+    final androidMap = _safeMap(map['android']);
+    if (androidMap.isNotEmpty) {
       android = AndroidNotification(
-        channelId: map['android']['channelId'],
-        clickAction: map['android']['clickAction'],
-        color: map['android']['color'],
-        count: map['android']['count'],
-        imageUrl: map['android']['imageUrl'],
-        link: map['android']['link'],
-        priority:
-            convertToAndroidNotificationPriority(map['android']['priority']),
-        smallIcon: map['android']['smallIcon'],
-        sound: map['android']['sound'],
-        ticker: map['android']['ticker'],
-        tag: map['android']['tag'],
-        visibility: convertToAndroidNotificationVisibility(
-            map['android']['visibility']),
+        channelId: androidMap['channelId'] as String?,
+        clickAction: androidMap['clickAction'] as String?,
+        color: androidMap['color'] as String?,
+        count: androidMap['count'] as int?,
+        imageUrl: androidMap['imageUrl'] as String?,
+        link: androidMap['link'] as String?,
+        priority: convertToAndroidNotificationPriority(androidMap['priority']),
+        smallIcon: androidMap['smallIcon'] as String?,
+        sound: androidMap['sound'] as String?,
+        ticker: androidMap['ticker'] as String?,
+        tag: androidMap['tag'] as String?,
+        visibility:
+            convertToAndroidNotificationVisibility(androidMap['visibility']),
       );
     }
 
-    if (map['apple'] != null) {
+    AppleNotification? apple;
+    final appleMap = _safeMap(map['apple']);
+    if (appleMap.isNotEmpty) {
+      final soundValue = appleMap['sound'];
+      final sound = soundValue is String
+          ? AppleNotificationSound(name: soundValue)
+          : null;
+
       apple = AppleNotification(
-        badge: map['apple']['badge'],
-        subtitle: map['apple']['subtitle'],
-        subtitleLocArgs: _toList(map['apple']['subtitleLocArgs']),
-        subtitleLocKey: map['apple']['subtitleLocKey'],
-        imageUrl: map['apple']['imageUrl'],
-        sound: map['apple']['sound'] == null
-            ? null
-            : AppleNotificationSound(
-                name: map['apple']['sound'],
-                //critical: map['apple']['sound']['critical'] ?? false,
-                //name: map['apple']['sound']['name'],
-                //volume: map['apple']['sound']['volume'] ?? 0,
-              ),
+        badge: appleMap['badge'] as int?,
+        subtitle: appleMap['subtitle'] as String?,
+        subtitleLocArgs: _toList(appleMap['subtitleLocArgs']),
+        subtitleLocKey: appleMap['subtitleLocKey'] as String?,
+        imageUrl: appleMap['imageUrl'] as String?,
+        sound: sound,
       );
     }
 
-    if (map['web'] != null) {
+    WebNotification? web;
+    final webMap = _safeMap(map['web']);
+    if (webMap.isNotEmpty) {
       web = WebNotification(
-        analyticsLabel: map['web']['analyticsLabel'],
-        image: map['web']['image'],
-        link: map['web']['link'],
+        analyticsLabel: webMap['analyticsLabel'] as String?,
+        image: webMap['image'] as String?,
+        link: webMap['link'] as String?,
       );
     }
 
+    final appleAlert = _safeMap(appleMap['alert']);
     return RemoteNotification(
-      title: map['title'] ?? map['apple']['alert']['title'],
+      title: map['title']?.toString() ?? appleAlert['title']?.toString(),
       titleLocArgs: _toList(map['titleLocArgs']),
-      titleLocKey: map['titleLocKey'],
-      body: map['body'] ?? map['apple']['alert']['body'],
+      titleLocKey: map['titleLocKey'] as String?,
+      body: map['body']?.toString() ?? appleAlert['body']?.toString(),
       bodyLocArgs: _toList(map['bodyLocArgs']),
-      bodyLocKey: map['bodyLocKey'],
+      bodyLocKey: map['bodyLocKey'] as String?,
       android: android,
       apple: apple,
       web: web,
@@ -353,15 +347,6 @@ class AppleNotificationSound {
   final num volume;
 }
 
-// Utility to correctly cast lists
-List<String> _toList(dynamic value) {
-  if (value == null) {
-    return <String>[];
-  }
-
-  return List<String>.from(value);
-}
-
 /// Web specific properties of a [RemoteNotification].
 class WebNotification {
   const WebNotification({
@@ -414,4 +399,31 @@ AndroidNotificationVisibility convertToAndroidNotificationVisibility(
     default:
       return AndroidNotificationVisibility.private;
   }
+}
+
+Map<String, dynamic> _safeMap(dynamic value) {
+  if (value is Map) {
+    try {
+      return Map<String, dynamic>.from(value);
+    } catch (error) {
+      return {};
+    }
+  }
+  return {};
+}
+
+DateTime? _parseSentTime(dynamic value) {
+  try {
+    if (value == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(int.parse(value.toString()));
+  } catch (_) {
+    return null;
+  }
+}
+
+List<String> _toList(dynamic value) {
+  if (value is List) {
+    return value.map((e) => e.toString()).toList();
+  }
+  return <String>[];
 }
