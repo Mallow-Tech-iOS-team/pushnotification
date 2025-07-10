@@ -1,5 +1,5 @@
 import 'notification_payload.dart';
-import 'pushnotification_manager.dart';
+import 'pushnotification_manager.dart' hide RemoteMessage;
 
 abstract class PushNotificationInterface {
   /// Fires when a new token is generated.
@@ -78,6 +78,12 @@ abstract class PushNotificationInterface {
   Future<void> showNotification(RemoteMessage notification) {
     throw UnimplementedError(
       'showNotification() is not implemented',
+    );
+  }
+
+  Future<String?> getFCMToken() async {
+    throw UnimplementedError(
+      'getFCMToken is not implemented',
     );
   }
 }

@@ -1,5 +1,5 @@
 import 'notification_payload.dart';
-import 'pushnotification_manager.dart';
+import 'pushnotification_manager.dart' hide RemoteMessage;
 
 class Pushnotification {
   static final PushNotificationManager _mediator =
@@ -54,4 +54,7 @@ class Pushnotification {
       _mediator.showNotification(
         notification,
       );
+
+  /// Returns the FCM token for this device.
+  static Future<String?> getFCMToken() => _mediator.getFCMToken();
 }

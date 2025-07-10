@@ -1,5 +1,6 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:pushnotification/pushnotification.dart';
@@ -11,8 +12,9 @@ import 'notification_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await NotificationService.instance.getInitialNotification();
+  await PushNotificationManager.instance.getNotificationPermission(null);
   NotificationService.instance.setupListeners();
+  await NotificationService.instance.getInitialNotification();
   runApp(const MyApp());
 }
 
@@ -75,6 +77,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               InkWell(
                 onTap: () {
+                  debugPrint('📱 deviceToken: $deviceToken');
                   Clipboard.setData(ClipboardData(text: deviceToken ?? ''));
                   show('Copied to clipboard');
                 },
@@ -97,6 +100,7 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
               InkWell(
                 onTap: () async {
+                  debugPrint('📱 fcmToken: $fcmToken');
                   Clipboard.setData(ClipboardData(text: fcmToken ?? ''));
                   show('Copied to clipboard');
                 },
@@ -112,6 +116,12 @@ class _MyHomePageState extends State<MyHomePage> {
                     ],
                   ),
                 ),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  await NotificationService.instance.removeNotification();
+                },
+                child: Text('Clear Notifications'),
               ),
             ],
           ),
@@ -153,7 +163,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   Future<void> getFCMToken() async {
     try {
-      fcmToken = await FirebaseMessaging.instance.getToken();
+      fcmToken = await Pushnotification.getFCMToken();
       setState(() {});
     } catch (error) {
       show(error.toString());

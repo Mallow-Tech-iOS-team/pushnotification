@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:firebase_messaging/firebase_messaging.dart' as fms;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'notification_payload.dart';
 import 'pushnotification_interface.dart';
+
+export 'package:firebase_messaging/firebase_messaging.dart';
 
 enum ChannelValue {
   deviceTokenListener,
@@ -15,6 +19,7 @@ enum ChannelValue {
   requestPermission,
   showNotification,
   removeNotification,
+  getFCMToken,
 }
 
 extension MethodName on ChannelValue {
@@ -27,6 +32,7 @@ extension MethodName on ChannelValue {
         'requestPermission',
         'showNotification',
         'removeNotification',
+        'getFCMToken',
       ][index];
 }
 
@@ -124,11 +130,35 @@ class PushNotificationManager extends PushNotificationInterface {
     _channel = const MethodChannel(
       'com.mallow.pushnotification/messaging',
     );
+
     _deviceTokenStreamController = StreamController<String>.broadcast();
     _notificationReceivedStreamController =
         StreamController<RemoteMessage>.broadcast();
     _clickedNotificationStreamController =
         StreamController<RemoteMessage>.broadcast();
+
+    if (Platform.isAndroid) {
+      _androidSetup();
+    } else {
+      _iOSSetup();
+    }
+  }
+
+  void _androidSetup() {
+    fms.FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+      _deviceTokenStreamController.add(token);
+    });
+    fms.FirebaseMessaging.onMessage.listen((message) {
+      _notificationReceivedStreamController
+          .add(RemoteMessage.fromMap(message.toMap()));
+    });
+    fms.FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _clickedNotificationStreamController
+          .add(RemoteMessage.fromMap(message.toMap()));
+    });
+  }
+
+  void _iOSSetup() {
     _channel.setMethodCallHandler((call) async {
       if (call.method == ChannelValue.deviceTokenListener.name) {
         _deviceTokenStreamController.add(call.arguments as String);
@@ -158,6 +188,14 @@ class PushNotificationManager extends PushNotificationInterface {
       _deviceTokenStreamController.stream;
 
   @override
+  Stream<RemoteMessage> get clickedNotificationListener =>
+      _clickedNotificationStreamController.stream;
+
+  @override
+  Stream<RemoteMessage> get notificationReceivedListener =>
+      _notificationReceivedStreamController.stream;
+
+  @override
   Future<String> getDeviceToken() async {
     try {
       var data = await _channel.invokeMapMethod<String, String>(
@@ -183,37 +221,41 @@ class PushNotificationManager extends PushNotificationInterface {
   @override
   Future<RemoteMessage?> getClickedNotification() async {
     try {
-      var response = await _channel.invokeMapMethod(
-        ChannelValue.notificationClickedListener.name,
-      );
-      if (response == null) return null;
-      return RemoteMessage.fromMap(
-        Map<String, dynamic>.from(
-          response,
-        ),
-      );
+      if (Platform.isAndroid) {
+        final msg = await fms.FirebaseMessaging.instance.getInitialMessage();
+        return RemoteMessage.fromMap(msg?.toMap() ?? {});
+      } else {
+        var response = await _channel.invokeMapMethod(
+          ChannelValue.notificationClickedListener.name,
+        );
+        if (response == null) return null;
+        return RemoteMessage.fromMap(
+          Map<String, dynamic>.from(
+            response,
+          ),
+        );
+      }
     } catch (e) {
       rethrow;
     }
   }
 
   @override
-  Stream<RemoteMessage> get clickedNotificationListener =>
-      _clickedNotificationStreamController.stream;
-
-  @override
-  Stream<RemoteMessage> get notificationReceivedListener =>
-      _notificationReceivedStreamController.stream;
-
-  @override
   Future<bool> getNotificationPermission(
     IOSPermission? iosPermission,
   ) async {
     try {
-      return await _channel.invokeMethod(
-        ChannelValue.requestPermission.name,
-        (iosPermission ?? IOSPermission()).toJson(),
-      );
+      if (Platform.isAndroid) {
+        final settings =
+            await fms.FirebaseMessaging.instance.requestPermission();
+        return settings.authorizationStatus ==
+            fms.AuthorizationStatus.authorized;
+      } else {
+        return await _channel.invokeMethod(
+          ChannelValue.requestPermission.name,
+          (iosPermission ?? IOSPermission()).toJson(),
+        );
+      }
     } catch (e) {
       rethrow;
     }
@@ -249,5 +291,13 @@ class PushNotificationManager extends PushNotificationInterface {
     } catch (e) {
       rethrow;
     }
+  }
+
+  @override
+  Future<String?> getFCMToken() => fms.FirebaseMessaging.instance.getToken();
+
+  void setBackgroundHandler(
+      Future<void> Function(fms.RemoteMessage message) handler) {
+    fms.FirebaseMessaging.onBackgroundMessage(handler);
   }
 }
