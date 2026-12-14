@@ -2,8 +2,8 @@ import Flutter
 import UIKit
 import UserNotifications
 
-@available(iOS 10.0, *)
-public class SwiftPushnotificationPlugin: NSObject, FlutterPlugin {
+@objc(PushnotificationPlugin)
+public class PushnotificationPlugin: NSObject, FlutterPlugin {
     
     private var methodChannel: FlutterMethodChannel?
     private var rawOptions: [String: Bool] = [:]
@@ -14,7 +14,7 @@ public class SwiftPushnotificationPlugin: NSObject, FlutterPlugin {
     
     public static func register(with registrar: FlutterPluginRegistrar) {
         let channel = FlutterMethodChannel(name: "com.mallow.pushnotification/messaging", binaryMessenger: registrar.messenger())
-        let instance = SwiftPushnotificationPlugin(channel: channel)
+        let instance = PushnotificationPlugin(channel: channel)
         registrar.addMethodCallDelegate(instance, channel: channel)
         registrar.addApplicationDelegate(instance)
     }
@@ -173,7 +173,7 @@ public class SwiftPushnotificationPlugin: NSObject, FlutterPlugin {
 }
 
 @available(iOS 10.0, *)
-extension SwiftPushnotificationPlugin: UNUserNotificationCenterDelegate {
+extension PushnotificationPlugin: UNUserNotificationCenterDelegate {
     
     public func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let payload = generatePayload(with: notification.request.content.userInfo)
